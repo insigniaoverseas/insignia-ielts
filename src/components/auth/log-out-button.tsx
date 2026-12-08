@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/dialog";
 import { signOutAction } from "@/lib/actions/auth";
 import { purgeAllAudio } from "@/lib/audio-cache";
+import { clearHighlights } from "@/lib/highlights";
 
 /**
  * Log out, behind a confirm dialog (screen 13).
@@ -54,6 +55,7 @@ export function LogOutButton({
 					startTransition(async () => {
 						// Nothing of theirs stays on a shared machine (M2-06).
 						await purgeAllAudio();
+						clearHighlights();
 						await signOutAction();
 					})
 				}

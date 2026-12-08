@@ -1,5 +1,6 @@
 "use client";
 
+import { HighlightableHtml } from "@/components/player/highlighter";
 import { ChooseN } from "@/components/player/widgets/checkbox-n";
 import { MatchingSelect } from "@/components/player/widgets/dropdown-bank";
 import { SingleChoice } from "@/components/player/widgets/radio";
@@ -41,9 +42,12 @@ const CONTAINER_CLASS: Record<ContainerKey, string> = {
 	flow_chart: "flex flex-col gap-6 rounded-card border border-line bg-bg p-6",
 };
 
-/** Server-sanitised question HTML, inline so it can sit inside a label. */
-function Prompt({ html }: { html: string }) {
-	return <span dangerouslySetInnerHTML={{ __html: html }} />;
+/**
+ * Server-sanitised question HTML, inline so it can sit inside a label. It can
+ * be highlighted in the player (M3-11).
+ */
+function Prompt({ q }: { q: PlayerQuestion }) {
+	return <HighlightableHtml as="span" blockId={`q:${q.id}`} html={q.promptHtml} />;
 }
 
 /**
@@ -83,9 +87,10 @@ export function QuestionGroupBlock({
 				<h3 id={`${group.id}-heading`} className="m-0 text-h2">
 					{group.heading}
 				</h3>
-				<div
+				<HighlightableHtml
+					blockId={`i:${group.id}`}
 					className="text-passage text-ink-2"
-					dangerouslySetInnerHTML={{ __html: group.instructionHtml }}
+					html={group.instructionHtml}
 				/>
 			</div>
 
@@ -131,7 +136,7 @@ export function QuestionGroupBlock({
 									name={id}
 									legend={
 										<>
-											<strong className="font-semibold">{q.number}.</strong> <Prompt html={q.promptHtml} />
+											<strong className="font-semibold">{q.number}.</strong> <Prompt q={q} />
 										</>
 									}
 									options={q.options ?? []}
@@ -150,7 +155,7 @@ export function QuestionGroupBlock({
 											<strong className="font-semibold">
 												{q.number}–{q.number + (group.choose ?? 2) - 1}.
 											</strong>{" "}
-											<Prompt html={q.promptHtml} />
+											<Prompt q={q} />
 										</>
 									}
 									options={q.options ?? []}
@@ -168,7 +173,7 @@ export function QuestionGroupBlock({
 									options={group.bank?.map((b) => b.value)}
 									legend={
 										<>
-											<strong className="font-semibold">{q.number}.</strong> <Prompt html={q.promptHtml} />
+											<strong className="font-semibold">{q.number}.</strong> <Prompt q={q} />
 										</>
 									}
 									value={str(q) || null}
@@ -183,7 +188,7 @@ export function QuestionGroupBlock({
 									id={id}
 									label={
 										<>
-											<strong className="font-semibold">{q.number}.</strong> <Prompt html={q.promptHtml} />
+											<strong className="font-semibold">{q.number}.</strong> <Prompt q={q} />
 										</>
 									}
 									options={group.bank ?? []}
@@ -201,7 +206,7 @@ export function QuestionGroupBlock({
 										id={id}
 										label={
 											<>
-												<strong className="font-semibold">{q.number}.</strong> <Prompt html={q.promptHtml} />
+												<strong className="font-semibold">{q.number}.</strong> <Prompt q={q} />
 											</>
 										}
 										options={group.bank}
@@ -215,7 +220,7 @@ export function QuestionGroupBlock({
 								<TextAnswer
 									id={id}
 									number={q.number}
-									prompt={<Prompt html={q.promptHtml} />}
+									prompt={<Prompt q={q} />}
 									value={str(q)}
 									onChange={(v) => onAnswer(q.id, v)}
 									hint={q.hint}
@@ -229,7 +234,7 @@ export function QuestionGroupBlock({
 								<TextAnswer
 									id={id}
 									number={q.number}
-									prompt={<Prompt html={q.promptHtml} />}
+									prompt={<Prompt q={q} />}
 									value={str(q)}
 									onChange={(v) => onAnswer(q.id, v)}
 									hint={q.hint}

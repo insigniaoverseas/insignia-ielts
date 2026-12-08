@@ -58,3 +58,10 @@ the production bundle guard also searches for its exported function names.
 | `bundle-slots.ts` | Pure rule: a sidebar page's data goes to the browser only if the person holds that page's permission; otherwise the slot is `forbidden` and carries nothing. Unit-tested. |
 | `staff-filters.ts` | Pure Students search/batch/status and Audit action filters, run in the browser over the admin bundle. Unit-tested. |
 | `queries/staff-bundles.ts` | `server-only`. Starts every sidebar loader alongside the layout's guard (one round trip), then applies `bundle-slots.ts`. |
+
+## Passage highlights (M3-11)
+
+| File | Purpose |
+| --- | --- |
+| `highlights.ts` | Pure: a highlight is `[start, end)` in one block's text. Merge, remove, "already highlighted?", and the `localStorage` form — read defensively, so a tampered entry can only ever paint nothing. Unit-tested. |
+| `highlight-dom.ts` | Browser-only: a selection → spans, and spans → `<mark data-hl>` elements made with `createElement` around existing text. Never builds HTML, so the sanitised passage stays sanitised. Proven in `tests/e2e/highlight.spec.ts`. |

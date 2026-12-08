@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AudioPlayer } from "@/components/player/audio-player";
 import { Countdown } from "@/components/player/countdown";
+import { HighlightableHtml, HighlightProvider } from "@/components/player/highlighter";
 import { QuestionBar, type NavQuestion, type NavSection } from "@/components/player/question-navigator";
 import { QuestionGroupBlock, type AnswerValue } from "@/components/player/question-group";
 import { ReadingSplit } from "@/components/player/reading-split";
@@ -28,6 +29,10 @@ import { Icon } from "@/components/ui/icon";
  * 3. **Nothing is ever submitted blind.** Finishing opens a dialog naming every
  *    unanswered question as a chip you can jump to (screen 08).
  *
+ * The passage, instructions and question text can be highlighted (M3-11,
+ * `highlighter.tsx`). Highlights stay in this browser and never reach the
+ * server.
+ *
  * It holds answers in state and reports them upward through `onSave`. Scoring
  * happens on submit, on the server; nothing here knows a correct answer.
  */
@@ -39,6 +44,7 @@ export function PlayerShell({
 	status,
 	clock,
 	submitting = false,
+	keepHighlights = false,
 }: {
 	session: AttemptSession;
 	/** Autosave. Fired per change, debounced by the caller. */
@@ -61,6 +67,11 @@ export function PlayerShell({
 	 * because handing in can take a few seconds on a lab connection.
 	 */
 	submitting?: boolean;
+	/**
+	 * Keep highlights in `localStorage` so a reload doesn't lose them. On for a
+	 * real attempt; off for the staff preview, which saves nothing.
+	 */
+	keepHighlights?: boolean;
 }) {
 	const [answers, setAnswers] = useState<Record<string, AnswerValue>>(session.answers);
 	const [flagged, setFlagged] = useState<Set<number>>(new Set(session.flagged));
@@ -178,16 +189,17 @@ export function PlayerShell({
 
 	const passagePane = (
 		<div className="flex flex-col gap-6">
-			{section.passages.map((p) => (
+			{section.passages.map((p, i) => (
 				<article key={p.title} className="flex flex-col gap-3 rounded-card border border-line bg-surface p-6">
 					<h2 className="m-0 text-h2">{p.title}</h2>
 					{/* Sanitised on the server — see sanitizeAttemptSession. Text
 					    selection stays on: highlighting is how people read a passage. */}
 					{/* Paragraph letters (data-label, kept by the sanitiser) are printed in
 					    the margin: "Which paragraph contains…" questions depend on them. */}
-					<div
+					<HighlightableHtml
+						blockId={`p:${section.number}:${i}`}
 						className="max-w-[70ch] text-passage [&_h4]:mt-2 [&_h4]:mb-3 [&_h4]:text-h3 [&_h5]:mt-2 [&_h5]:mb-2 [&_h5]:font-semibold [&_p]:mb-4 [&_p[data-label]]:relative [&_p[data-label]]:pl-8 [&_p[data-label]]:before:absolute [&_p[data-label]]:before:left-0 [&_p[data-label]]:before:font-bold [&_p[data-label]]:before:content-[attr(data-label)]"
-						dangerouslySetInnerHTML={{ __html: p.html }}
+						html={p.html}
 					/>
 				</article>
 			))}
@@ -205,8 +217,9 @@ export function PlayerShell({
 	);
 
 	return (
-		// Reading fills exactly one screen so its two panes scroll on their own
-		// and the question bar never scrolls away; Listening scrolls as a page.
+		<HighlightProvider attemptId={session.attemptId} persist={keepHighlights}>
+		{/* Reading fills exactly one screen so its two panes scroll on their own
+		    and the question bar never scrolls away; Listening scrolls as a page. */}
 		<div className={hasPassage ? "flex h-dvh flex-col bg-bg" : "flex min-h-screen flex-col bg-bg"}>
 			{/* One audio element for the whole attempt. Never remounted. */}
 			{session.audio && audioSrc && (
@@ -426,6 +439,7 @@ export function PlayerShell({
 				</DialogContent>
 			</Dialog>
 		</div>
+		</HighlightProvider>
 	);
 }
 

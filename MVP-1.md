@@ -1108,7 +1108,7 @@ must not change a screen file; if it has to, the view-model was wrong.
 Still to come on these screens: the Server Actions behind them (autosave,
 submit, scoring, invite, extend, release, save-key), plus M2-14 `image_label`,
 M3-04…M3-11's remaining Reading question types, and the M3-11 passage
-highlight.
+note (the highlight itself is built).
 
 ---
 
