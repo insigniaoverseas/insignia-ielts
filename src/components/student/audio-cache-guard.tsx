@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 
 import { purgeAllAudio, purgeOtherOwners } from "@/lib/audio-cache";
+import { clearHighlights } from "@/lib/highlights";
 
 /**
  * The owner-bound purge (M2-06, D10), run on every student page and on the
@@ -16,6 +17,8 @@ import { purgeAllAudio, purgeOtherOwners } from "@/lib/audio-cache";
 export function AudioCacheGuard({ ownerId }: { ownerId?: string }) {
 	useEffect(() => {
 		void (ownerId ? purgeOtherOwners(ownerId) : purgeAllAudio());
+		// On the sign-in screen, the last student's highlights go too (M3-11).
+		if (!ownerId) clearHighlights();
 	}, [ownerId]);
 	return null;
 }

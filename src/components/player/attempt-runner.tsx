@@ -11,6 +11,7 @@ import { heartbeatAction, saveAnswerAction, submitAttemptAction } from "@/lib/ac
 import type { SaveAnswerInput } from "@/lib/actions/types";
 import { dropAudio } from "@/lib/audio-cache";
 import { endedSignInPath } from "@/lib/auth/access";
+import { clearHighlights } from "@/lib/highlights";
 import type { AttemptSession } from "@/lib/view-models/attempt";
 
 /** How long typing must pause before a text answer is sent. */
@@ -96,6 +97,10 @@ export function AttemptRunner({ session, firstRevision }: { session: AttemptSess
 		// A mock or class recording must not stay replayable once handed in (§12).
 		const cached = session.audio?.cache;
 		if (cached?.dropAfterSubmit) await dropAudio(cached.key);
+		// Highlights are for this attempt only; the next student on this machine
+		// starts clean. If handing in fails, the ones on screen stay and are
+		// saved again with the student's next highlight.
+		clearHighlights();
 		const result = await submitAttemptAction(session.attemptId);
 		// On success the action redirects and this line is never reached.
 		finishing.current = false;
@@ -334,6 +339,7 @@ export function AttemptRunner({ session, firstRevision }: { session: AttemptSess
 				status={statusLabel}
 				clock={clock}
 				submitting={submitting}
+				keepHighlights
 			/>
 			<Dialog open={leaving} onOpenChange={setLeaving}>
 				<DialogContent showCloseButton={false}>

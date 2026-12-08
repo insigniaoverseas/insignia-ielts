@@ -17,6 +17,7 @@ E2E_BASE_URL=https://… npm run test:e2e  # against a preview instead of localh
 | `public.spec.ts` | nothing (`SUPABASE_URL` + `SUPABASE_PUBLISHABLE_KEY` for one check) | **No** — safe against production |
 | `student-loop.spec.ts` — *finished attempt* block | `E2E_STUDENT_A_*`, `E2E_STUDENT_B_*`, `E2E_A_FINISHED_ATTEMPT` (A's submitted, released attempt) | Sign-ins only. |
 | `student-loop.spec.ts` — *student loop* block | `E2E_STUDENT_A_*`, `E2E_STUDENT_B_*`, `E2E_LISTENING_REF`; optional `E2E_TEACHER_EMAIL/PASSWORD` for +5 minutes | **Yes** — signs students in (ending their other sessions), starts and submits **one real attempt**, adds 5 minutes to it. Uses one attempt per run. **Test accounts only.** Skipped when unset. |
+| `highlight.spec.ts` | the dev server (`/dev/player` is a 404 in production, so it skips there) | **No** — demo content, `localStorage` only |
 
 `E2E_LISTENING_REF` is an assignment id (or `practice:{testId}`) for a published Listening **mock** that student A may start now, with attempts to spare. Student B must be a different student who cannot see A's attempt.
 

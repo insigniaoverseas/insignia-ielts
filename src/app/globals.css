@@ -51,6 +51,7 @@
 	--skeleton: #eef0f3; /* loading shimmer */
 	--night: #0e1a34; /* Listening player audio band, modal backdrop (screen 06) */
 	--success-bright: #4ade80; /* ✓ on a dark toast */
+	--highlight: #fde68a; /* a student's passage highlight (M3-11) — the real test's yellow, AA with ink */
 
 /* ---------------------------------------------------------------------------
  * shadcn/ui alias layer (M0-03).
@@ -117,6 +118,7 @@
 	--surface: #151b28; /* DESIGN */
 	--bg: #0b1120; /* DESIGN */
 	--skeleton: #1f2937; /* DERIVED */
+	--highlight: #6b5310; /* DERIVED — AA with dark ink */
 	/* shadcn aliases follow the tokens above automatically; only the two
 	   hard-coded foregrounds need swapping. */
 	--primary-foreground: #0b1120; /* DERIVED */
@@ -282,6 +284,18 @@
 	a:hover {
 		color: var(--brand-hover);
 		text-decoration: underline;
+	}
+
+	/* A student's own highlight in the player (M3-11). Only marks the
+	   highlighter made carry data-hl; a <mark> in the test's own HTML is left
+	   as the author styled it. */
+	mark[data-hl] {
+		background-color: var(--highlight);
+		color: inherit;
+		border-radius: 2px;
+		cursor: pointer;
+		-webkit-box-decoration-break: clone;
+		box-decoration-break: clone;
 	}
 
 	/* Timers, scores and phone numbers must not jitter as digits change. */
