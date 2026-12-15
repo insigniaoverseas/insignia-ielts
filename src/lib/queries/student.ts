@@ -307,24 +307,33 @@ function completedAttempt(attempt: Attempt, test: TestRow, score: Score | null):
  * the student's own RLS. Memoised for the request, so the layout building the
  * whole bundle ({@link getStudentBundle}) and any loader below share it.
  *
- * Scores ride embedded in the attempts query; answer marks and sessions are
+ * Scores and answer marks ride embedded in the attempts query; sessions are
  * filtered to this student explicitly as well as by RLS.
+ *
+ * Marks must stay embedded *under* attempts. Asking `answer_marks` for
+ * `attempts!inner(student_id)` instead makes PostgREST put a LIMIT inside the
+ * joined subquery, which stops Postgres flattening the join: it then scans
+ * every student's marks and runs the RLS check on each row. In production that
+ * took 10 s against the 8 s statement timeout and broke Home for everyone.
+ * Embedded here, Postgres starts from this student's attempts and reads their
+ * marks through the primary key.
  */
 const loadStudentReads = cache(async function loadStudentReads() {
 	const supabase = await createClient();
 	const userId = await signedInUserId(supabase);
-	const [context, assignmentResult, testsResult, attemptsResult, unlocksResult, marksResult, sessionsResult] =
+	const [context, assignmentResult, testsResult, attemptsResult, unlocksResult, sessionsResult] =
 		await Promise.all([
 			loadStudentContext(userId),
 			supabase.from("assignments").select("*").order("available_from"),
 			supabase.from("tests").select(TEST_FIELDS).in("skill", ["listening", "reading"]).order("updated_at", { ascending: false }),
-			// RLS applies to the embedded scores too: an unreleased score comes back null.
-			supabase.from("attempts").select("*, attempt_scores(*)").eq("student_id", userId).order("started_at", { ascending: false }),
-			supabase.from("assignment_unlocks").select("assignment_id, extra_attempts, until").eq("student_id", userId),
+			// RLS applies to the embedded rows too: an unreleased score comes back
+			// null, and marks stay hidden until review is released.
 			supabase
-				.from("answer_marks")
-				.select("attempt_id, question_type, is_correct, attempts!inner(student_id)")
-				.eq("attempts.student_id", userId),
+				.from("attempts")
+				.select("*, attempt_scores(*), answer_marks(question_type, is_correct)")
+				.eq("student_id", userId)
+				.order("started_at", { ascending: false }),
+			supabase.from("assignment_unlocks").select("assignment_id, extra_attempts, until").eq("student_id", userId),
 			supabase
 				.from("user_sessions")
 				.select("id, user_agent, last_seen_at, revoked_at")
@@ -336,16 +345,18 @@ const loadStudentReads = cache(async function loadStudentReads() {
 	if (testsResult.error) queryFailed("student tests", testsResult.error);
 	if (attemptsResult.error) queryFailed("student attempts", attemptsResult.error);
 	if (unlocksResult.error) queryFailed("student assignment unlocks", unlocksResult.error);
-	if (marksResult.error) queryFailed("student answer accuracy", marksResult.error);
 	if (sessionsResult.error) queryFailed("student sessions", sessionsResult.error);
 
+	const attempts = attemptsResult.data ?? [];
 	return {
 		context,
 		assignments: assignmentResult.data ?? [],
 		tests: (testsResult.data ?? []) as TestRow[],
-		attempts: attemptsResult.data ?? [],
+		attempts,
 		unlocks: unlocksResult.data ?? [],
-		marks: marksResult.data ?? [],
+		marks: attempts.flatMap((attempt) =>
+			attempt.answer_marks.map((mark) => ({ attempt_id: attempt.id, question_type: mark.question_type, is_correct: mark.is_correct })),
+		),
 		sessions: sessionsResult.data ?? [],
 	};
 });
